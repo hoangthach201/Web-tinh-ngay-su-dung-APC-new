@@ -32,6 +32,10 @@ h2{font:700 clamp(24px,3vw,32px)/1.1 Spectral,Georgia,serif;margin:0 0 6px}
 label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-bottom:4px}
 input,select{width:100%;font:500 16px Inter,sans-serif;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.inl{display:flex;align-items:center;gap:8px}
+.inl input{flex:1}
+.inl button{flex:none;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:var(--acc);cursor:pointer}
+.inl button:hover{opacity:.8}
 .out{align-self:start}
 .big{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:baseline;padding-bottom:16px;border-bottom:3px solid var(--acc);margin-bottom:8px}
 .big b{font:700 clamp(56px,9vw,104px)/1 Spectral,Georgia,serif;color:var(--acc)}
@@ -125,6 +129,7 @@ footer li{margin-bottom:8px}
      <div><label for="e1u">Số user</label><input id="e1u" type="number" value="15"></div>
      <div><label for="e1d">Ngày gửi key</label><input id="e1d" type="date" value="2025-12-09"></div>
      <div><label for="e1a">Số user thêm</label><input id="e1a" type="number" value="6"></div>
+     <div><label for="e1t">Số tiền đã chuyển</label><div class="inl"><input id="e1t" type="text" inputmode="numeric" class="money" value="720.000"><button type="button" id="e1fill" title="Lấy số user thêm × đơn giá" aria-label="Lấy số user thêm nhân đơn giá"></button></div></div>
     </div>
    </div>
    <div class="out" id="o-e1"></div>
@@ -176,7 +181,7 @@ const calc={
  p2:(t,h)=>{const con=h-t;return{con,so:365+con}},
  p3:(d,m)=>{const het=edate(d,m);return{het,so:het-d}},
  p4:(g,tien)=>tien/(g/365),
- e1:(t,g,n,u,d,a)=>{const het=d+n,con=het-t,tien=g/365*con*a,da=a*g,cl=da-tien,them=cl/((g/365)*(u+a)),tong=u+a;return{het,con,tien,da,cl,them,so:con+them,tong,tron:g/365*tong*(365-con)+tien}},
+ e1:(t,g,n,u,d,a,da)=>{const het=d+n,con=het-t,tien=g/365*con*a,cl=da-tien,them=cl/((g/365)*(u+a)),tong=u+a;return{het,con,tien,da,cl,them,so:con+them,tong,tron:g/365*tong*(365-con)+tien}},
  e2:(g,tien,u)=>tien/(g/365*u)
 };
 window.apcCalc=calc;
@@ -197,7 +202,7 @@ function render(){
  $('o-p3').innerHTML=big(fmt(c.so),'Số ngày')+'<table>'+row('Ngày hết hạn',vnDate(c.het))+'</table>';
  const d=calc.p4(g,num('p4t'));
  $('o-p4').innerHTML=big(fmt(d),'Số ngày',exact(d)?'chính xác '+exact(d):'')+`<p class="note">Theo đơn giá ${fmt(g)} đ/năm.</p>`;
- const e=calc.e1(t,ge,num('e1n'),num('e1u'),ser($('e1d').value),num('e1a'));
+ const e=calc.e1(t,ge,num('e1n'),num('e1u'),ser($('e1d').value),num('e1a'),num('e1t'));
  $('o-e1').innerHTML=big(fmt(e.so),'Thành số ngày',`cho ${fmt(e.tong)} user`)+'<table>'+
   row('Ngày hết hạn',vnDate(e.het))+
   row('Số ngày còn lại',fmt(e.con),'',neg(e.con))+
@@ -211,15 +216,17 @@ function render(){
  $('o-e2').innerHTML=big(fmt(f),'Thành số ngày',exact(f)?'chính xác '+exact(f):'');
 }
 
-const ids=['p1g','p1n','p1k','p2d','p3m','p4t','e1g','e1n','e1u','e1a','e2t','e2u'];
+const ids=['p1g','p1n','p1k','p2d','p3m','p4t','e1g','e1n','e1u','e1a','e1t','e2t','e2u'];
 const KEY='apc-calc-v1';
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k of ids)if(s[k]!=null&&$(k))$(k).value=s[k];if(s.tab)show(s.tab)}catch(_){}
+function fillE1t(){const v=num('e1a')*num('e1g');$('e1t').value=isFinite(v)?fmt(v):''}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k of ids)if(s[k]!=null&&$(k))$(k).value=s[k];if(s.e1t==null)fillE1t();if(s.tab)show(s.tab)}catch(_){}
 for(const m of document.querySelectorAll('.money'))fmtMoney(m);
 $('today').value=localToday();
 {const d=new Date();const y=d.getFullYear()-1,m=d.getMonth(),last=new Date(y,m+1,0).getDate();const ly=`${y}-${pad(m+1)}-${pad(Math.min(d.getDate(),last))}`;for(const k of ['p1d','p3d','e1d'])$(k).value=ly}
 function save(){try{const s={tab:document.querySelector('nav [aria-selected=true]').dataset.tab};for(const k of ids)s[k]=$(k).value;localStorage.setItem(KEY,JSON.stringify(s))}catch(_){}}
 function show(tab){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.tab===tab);$('pro').hidden=tab!=='pro';$('ent').hidden=tab!=='ent'}
 for(const b of document.querySelectorAll('nav button'))b.addEventListener('click',()=>{show(b.dataset.tab);save()});
+$('e1fill').addEventListener('click',()=>{fillE1t();render();save()});
 document.addEventListener('input',e=>{if(e.target.classList.contains('money'))fmtMoney(e.target);render();save()});
 render();
 }
