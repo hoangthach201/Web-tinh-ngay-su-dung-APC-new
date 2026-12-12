@@ -154,7 +154,7 @@ footer li{margin-bottom:8px}
   <ol>
    <li>Gia hạn key (Pro): nếu key cũ đã hết hạn, tổng ngày luôn là 365, kể cả khi ô “Key” khác 365.</li>
    <li>Quy đổi từ ngày hết hạn (Pro) luôn cộng cố định 365 ngày, không theo ô “Key”.</li>
-   <li>Thêm user (Enter): nếu key đã hết hạn, số ngày còn lại âm nên thành tiền và các kết quả sau cũng âm; file gốc không chặn trường hợp này.</li>
+   <li>Thêm user (Enter): nếu key đã hết hạn, file gốc để thành tiền và các kết quả sau bị âm. Trang này đã chặn: thành tiền, số ngày cộng thêm và tổng số ngày đều bằng 0.</li>
    <li>“Số tiền tròn năm” chỉ đúng khi số ngày còn lại ≤ 365. Ô “Ngày tương lai” trong file chỉ lặp lại ngày hết hạn và không dùng ở đâu, nên trang không hiển thị.</li>
    <li>Số ngày được làm tròn khi hiển thị giống định dạng Excel; số chính xác ghi nhỏ bên dưới.</li>
   </ol>
@@ -181,7 +181,7 @@ const calc={
  p2:(t,h)=>{const con=h-t;return{con,so:365+con}},
  p3:(d,m)=>{const het=edate(d,m);return{het,so:het-d}},
  p4:(g,tien)=>tien/(g/365),
- e1:(t,g,n,u,d,a,da)=>{const het=d+n,con=het-t,tien=g/365*con*a,cl=da-tien,them=cl/((g/365)*(u+a)),tong=u+a;return{het,con,tien,da,cl,them,so:con+them,tong,tron:g/365*tong*(365-con)+tien}},
+ e1:(t,g,n,u,d,a,da)=>{const het=d+n,con=het-t,conlai=Math.max(con,0),tien=g/365*conlai*a,cl=da-tien,them=con<0?0:cl/((g/365)*(u+a)),tong=u+a;return{het,con,tien,da,cl,them,so:conlai+them,tong,tron:g/365*tong*(365-conlai)+tien}},
  e2:(g,tien,u)=>tien/(g/365*u)
 };
 window.apcCalc=calc;
@@ -203,7 +203,7 @@ function render(){
  const d=calc.p4(g,num('p4t'));
  $('o-p4').innerHTML=big(fmt(d),'Số ngày',exact(d)?'chính xác '+exact(d):'')+`<p class="note">Theo đơn giá ${fmt(g)} đ/năm.</p>`;
  const e=calc.e1(t,ge,num('e1n'),num('e1u'),ser($('e1d').value),num('e1a'),num('e1t'));
- $('o-e1').innerHTML=big(fmt(e.so),'Thành số ngày',`cho ${fmt(e.tong)} user`)+'<table>'+
+ $('o-e1').innerHTML=big(fmt(e.so),'Thành số ngày',e.con<0?'Key đã hết hạn':`cho ${fmt(e.tong)} user`)+'<table>'+
   row('Ngày hết hạn',vnDate(e.het))+
   row('Số ngày còn lại',fmt(e.con),'',neg(e.con))+
   row('Thành tiền (user thêm × ngày còn lại)',fmt(e.tien)+' đ',exact(e.tien),neg(e.tien))+
